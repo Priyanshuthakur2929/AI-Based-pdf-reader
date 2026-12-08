@@ -141,6 +141,8 @@ Before deployment:
 
 The root `render.yaml` defines the free API service, health check, and required environment settings. PDF contents are stored in MongoDB GridFS, so they persist across Render restarts. Create a Blueprint in Render from this repository and provide the requested values privately in Render:
 
+If configuring a Render Web Service manually, set **Root Directory** to `server`, **Build Command** to `npm ci`, and **Start Command** to `npm start`. Do not use the repository-root `npm run build` command for the API service; it builds the React client and expects the client dependencies to be installed.
+
 - `CLIENT_URL`: the exact deployed frontend origin (for example, `https://your-app.vercel.app`)
 - `MONGO_URI`: MongoDB connection string
 - `OPENAI_API_KEY` or `GEMINI_API_KEY`, matching `AI_PROVIDER`
