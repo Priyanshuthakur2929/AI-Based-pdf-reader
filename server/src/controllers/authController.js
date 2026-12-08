@@ -9,7 +9,7 @@ const setAuthCookie = (res, user) => {
   res.cookie('access_token', token, {
     httpOnly: true,
     secure: env.nodeEnv === 'production',
-    sameSite: 'lax',
+    sameSite: env.cookieSameSite,
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
   return token;
@@ -46,7 +46,7 @@ export const logout = (_req, res) => {
   res.clearCookie('access_token', {
     httpOnly: true,
     secure: env.nodeEnv === 'production',
-    sameSite: 'lax',
+    sameSite: env.cookieSameSite,
   });
   res.json({ message: 'Logged out' });
 };

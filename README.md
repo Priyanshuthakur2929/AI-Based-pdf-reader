@@ -138,6 +138,19 @@ Before deployment:
 - Move uploads from `server/uploads` to persistent object storage such as S3 or Cloudinary.
 - Pin and monitor AI/provider usage and rate limits.
 
+### Deploy the API to Render
+
+The root `render.yaml` defines the API service, health check, required environment settings, and a persistent upload disk. Create a Blueprint in Render from this repository and provide the requested values privately in Render:
+
+- `CLIENT_URL`: the exact deployed frontend origin (for example, `https://your-app.vercel.app`)
+- `MONGO_URI`: MongoDB connection string
+- `OPENAI_API_KEY` or `GEMINI_API_KEY`, matching `AI_PROVIDER`
+- `PINECONE_API_KEY` and `PINECONE_INDEX`
+
+The Blueprint uses a paid Render Starter service and a 1 GB persistent disk; review Render's current pricing before creating it. After deployment, verify `https://<service-name>.onrender.com/api/health`, then set the frontend's `VITE_API_URL` to `https://<service-name>.onrender.com/api`.
+
+The API uses `SameSite=None; Secure` cookies for a frontend hosted on a different site. Keep `CLIENT_URL` restricted to your real frontend origin.
+
 ## Project Structure
 
 ```text

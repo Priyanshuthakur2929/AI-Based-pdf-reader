@@ -3,8 +3,9 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import { HttpError } from '../utils/httpError.js';
+import { env } from '../config/env.js';
 
-export const UPLOAD_DIR = path.resolve('uploads');
+export const UPLOAD_DIR = path.resolve(env.uploadDir);
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const storage = multer.diskStorage({
