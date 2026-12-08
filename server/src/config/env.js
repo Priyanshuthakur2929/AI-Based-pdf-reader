@@ -4,7 +4,6 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: process.env.PORT || 5000,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
-  uploadDir: process.env.UPLOAD_DIR || 'uploads',
   cookieSameSite: process.env.COOKIE_SAME_SITE || (process.env.NODE_ENV === 'production' ? 'none' : 'lax'),
   mongoUri: process.env.MONGO_URI,
   jwtSecret: process.env.JWT_SECRET,

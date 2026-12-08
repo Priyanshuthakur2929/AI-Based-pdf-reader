@@ -1,13 +1,9 @@
-import fs from 'fs/promises';
-import path from 'path';
 import Pdf from '../models/Pdf.js';
-import { UPLOAD_DIR } from '../middleware/upload.js';
 import { ingestPdf } from '../services/ingestService.js';
 import { deletePdfVectors } from '../services/vectorService.js';
+import { deletePdfFile, openPdfFile, storePdfFile } from '../services/fileStorageService.js';
 import { HttpError } from '../utils/httpError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-
-const filePathOf = (pdf) => path.join(UPLOAD_DIR, pdf.fileName);
 
 const findOwned = async (id, userId) => {
   const pdf = await Pdf.findOne({ _id: id, userId });
@@ -18,15 +14,26 @@ const findOwned = async (id, userId) => {
 export const uploadPdfFile = asyncHandler(async (req, res) => {
   if (!req.file) throw new HttpError(400, 'No PDF uploaded');
 
-  const pdf = await Pdf.create({
-    userId: req.user._id,
-    fileName: req.file.filename,
-    originalName: req.file.originalname,
-    fileSize: req.file.size,
-  });
+  const fileId = await storePdfFile(req.file.buffer, req.file.originalname);
+  let pdf;
+  try {
+    pdf = await Pdf.create({
+      userId: req.user._id,
+      fileName: fileId,
+      originalName: req.file.originalname,
+      fileSize: req.file.size,
+    });
+  } catch (error) {
+    try {
+      await deletePdfFile(fileId);
+    } catch (cleanupError) {
+      console.error('Failed to remove orphaned PDF upload', cleanupError);
+    }
+    throw error;
+  }
 
   try {
-    await ingestPdf(pdf, req.file.path);
+    await ingestPdf(pdf, req.file.buffer);
   } catch (err) {
     pdf.status = 'failed';
     pdf.error = err.message;
@@ -42,15 +49,21 @@ export const listPdfs = asyncHandler(async (req, res) => {
   res.json({ pdfs });
 });
 
-export const streamPdf = asyncHandler(async (req, res) => {
+export const streamPdf = asyncHandler(async (req, res, next) => {
   const pdf = await findOwned(req.params.id, req.user._id);
-  res.type('application/pdf').sendFile(filePathOf(pdf));
+  res.type('application/pdf');
+  const stream = openPdfFile(pdf.fileName);
+  stream.once('error', (error) => {
+    if (res.headersSent) res.destroy(error);
+    else next(error);
+  });
+  stream.pipe(res);
 });
 
 export const deletePdf = asyncHandler(async (req, res) => {
   const pdf = await findOwned(req.params.id, req.user._id);
   await deletePdfVectors(pdf._id);
-  await fs.unlink(filePathOf(pdf)).catch(() => {});
+  await deletePdfFile(pdf.fileName);
   await pdf.deleteOne();
   res.json({ message: 'Deleted' });
 });

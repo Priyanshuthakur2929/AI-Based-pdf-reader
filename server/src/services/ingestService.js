@@ -1,13 +1,10 @@
-import fs from 'fs/promises';
 import { extractPages } from './extractService.js';
 import { chunkPages } from './chunkService.js';
 import { embedTexts } from './embeddingService.js';
 import { upsertVectors, vectorId } from './vectorService.js';
 
 /** Upload pipeline: extract -> chunk -> embed -> store vectors in Pinecone. */
-export const ingestPdf = async (pdf, filePath) => {
-  const buffer = await fs.readFile(filePath);
-
+export const ingestPdf = async (pdf, buffer) => {
   const pages = await extractPages(buffer);
   if (!pages.length) throw new Error('No extractable text found (scanned PDF?)');
 

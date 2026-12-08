@@ -5,7 +5,7 @@ Smart PDF Assistant is a full-stack MERN application that lets users upload PDFs
 ## Highlights
 
 - JWT authentication with secure HttpOnly cookies
-- Per-user PDF storage and authorization checks
+- Per-user PDF storage in MongoDB GridFS and authorization checks
 - Multer PDF uploads with a 20 MB limit
 - Text extraction and page-aware chunking
 - OpenAI or Gemini embeddings and chat responses
@@ -29,8 +29,7 @@ Smart PDF Assistant is a full-stack MERN application that lets users upload PDFs
 flowchart LR
   U[User] --> C[React Client]
   C -->|HttpOnly JWT cookie| A[Express API]
-  A -->|Auth and metadata| M[(MongoDB)]
-  A -->|Upload| F[Local PDF Storage]
+  A -->|Auth, metadata, PDF bytes| M[(MongoDB + GridFS)]
   A -->|Extract and chunk| P[pdf-parse]
   P --> E[Embedding Provider]
   E --> V[(Pinecone)]
@@ -135,19 +134,19 @@ Before deployment:
 - Set `VITE_API_URL` to the deployed API URL plus `/api`.
 - Replace placeholder API secrets.
 - Enable HTTPS so authentication cookies are marked secure.
-- Move uploads from `server/uploads` to persistent object storage such as S3 or Cloudinary.
+- Monitor MongoDB GridFS storage usage and configure backups; PDF content is stored in the MongoDB database.
 - Pin and monitor AI/provider usage and rate limits.
 
 ### Deploy the API to Render
 
-The root `render.yaml` defines the API service, health check, required environment settings, and a persistent upload disk. Create a Blueprint in Render from this repository and provide the requested values privately in Render:
+The root `render.yaml` defines the free API service, health check, and required environment settings. PDF contents are stored in MongoDB GridFS, so they persist across Render restarts. Create a Blueprint in Render from this repository and provide the requested values privately in Render:
 
 - `CLIENT_URL`: the exact deployed frontend origin (for example, `https://your-app.vercel.app`)
 - `MONGO_URI`: MongoDB connection string
 - `OPENAI_API_KEY` or `GEMINI_API_KEY`, matching `AI_PROVIDER`
 - `PINECONE_API_KEY` and `PINECONE_INDEX`
 
-The Blueprint uses a paid Render Starter service and a 1 GB persistent disk; review Render's current pricing before creating it. After deployment, verify `https://<service-name>.onrender.com/api/health`, then set the frontend's `VITE_API_URL` to `https://<service-name>.onrender.com/api`.
+Render's free service may sleep while idle and cold-start on the next request. After deployment, verify `https://<service-name>.onrender.com/api/health`, then set the frontend's `VITE_API_URL` to `https://<service-name>.onrender.com/api`.
 
 The API uses `SameSite=None; Secure` cookies for a frontend hosted on a different site. Keep `CLIENT_URL` restricted to your real frontend origin.
 
@@ -159,7 +158,7 @@ server/src
   controllers/  Authentication, PDF, and chat handlers
   middleware/   JWT auth, uploads, and error handling
   models/       User, PDF, and chat schemas
-  services/     Extraction, chunking, embeddings, vectors, and RAG
+  services/     PDF storage, extraction, chunking, embeddings, vectors, and RAG
   routes/       Express route definitions
 
 client/src
@@ -172,6 +171,6 @@ client/src
 ## Known Limitations
 
 - Image-only/scanned PDFs require OCR; `pdf-parse` cannot extract text from them.
-- Local disk storage is suitable for development but not stateless production hosting.
+- MongoDB GridFS stores file contents in the configured MongoDB database; monitor its storage quota and backups.
 - The AI response quality depends on chunk extraction, model, and Pinecone retrieval.
 - The upload flow processes files synchronously; large files are not handled with a background job queue.

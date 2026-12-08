@@ -2,20 +2,14 @@ services:
   - type: web
     name: smart-pdf-assistant-api
     runtime: node
-    plan: starter
+    plan: free
     rootDir: server
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
-    disk:
-      name: pdf-uploads
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
-      - key: UPLOAD_DIR
-        value: /var/data/uploads
       - key: COOKIE_SAME_SITE
         value: none
       - key: CLIENT_URL
