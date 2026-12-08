@@ -1,0 +1,14 @@
+{
+  "name": "smart-pdf-assistant",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently --kill-others --names server,client \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "start": "npm run dev",
+    "build": "npm run build --prefix client",
+    "test": "npm run test --prefix server",
+    "verify": "npm run test && npm run build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
