@@ -38,3 +38,16 @@ services:
         sync: false
       - key: PINECONE_INDEX
         sync: false
+  - type: web
+    name: smart-pdf-assistant-web
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://smart-pdf-assistant-api.onrender.com/api
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

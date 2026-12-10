@@ -124,33 +124,31 @@ GitHub Actions also runs the server tests and client build on pushes and pull re
 
 ## Production Deployment
 
-The React client can be deployed to Vite-compatible static hosting and the Express API to a Node.js host.
+The root `render.yaml` deploys the Express API and React client as separate Render services.
 
 Before deployment:
 
 - Set `NODE_ENV=production`.
 - Use a secure, persistent MongoDB connection.
-- Set `CLIENT_URL` to the exact deployed client origin.
-- Set `VITE_API_URL` to the deployed API URL plus `/api`.
 - Replace placeholder API secrets.
 - Enable HTTPS so authentication cookies are marked secure.
 - Monitor MongoDB GridFS storage usage and configure backups; PDF content is stored in the MongoDB database.
 - Pin and monitor AI/provider usage and rate limits.
 
-### Deploy the API to Render
+### Deploy to Render
 
-The root `render.yaml` defines the free API service, health check, and required environment settings. PDF contents are stored in MongoDB GridFS, so they persist across Render restarts. Create a Blueprint in Render from this repository and provide the requested values privately in Render:
+Create a Render Blueprint from this repository. It creates the `smart-pdf-assistant-api` web service and `smart-pdf-assistant-web` static site, with a client-side route fallback for React Router. The API is pinned to Node.js 20 to match CI. PDF contents are stored in MongoDB GridFS, so they persist across Render restarts. Provide these values privately in the API service's Render environment:
 
 If configuring a Render Web Service manually, set **Root Directory** to `server`, **Build Command** to `npm ci`, and **Start Command** to `npm start`. Do not use the repository-root `npm run build` command for the API service; it builds the React client and expects the client dependencies to be installed.
 
-- `CLIENT_URL`: the exact deployed frontend origin (for example, `https://your-app.vercel.app`)
+- `CLIENT_URL`: `https://smart-pdf-assistant-web.onrender.com`
 - `MONGO_URI`: MongoDB connection string
 - `OPENAI_API_KEY` or `GEMINI_API_KEY`, matching `AI_PROVIDER`
 - `PINECONE_API_KEY` and `PINECONE_INDEX`
 
-Render's free service may sleep while idle and cold-start on the next request. After deployment, verify `https://<service-name>.onrender.com/api/health`, then set the frontend's `VITE_API_URL` to `https://<service-name>.onrender.com/api`.
+The static site builds with `VITE_API_URL=https://smart-pdf-assistant-api.onrender.com/api`. After deployment, verify `https://smart-pdf-assistant-api.onrender.com/api/health` returns `{"ok":true}`, then open `https://smart-pdf-assistant-web.onrender.com`.
 
-The API uses `SameSite=None; Secure` cookies for a frontend hosted on a different site. Keep `CLIENT_URL` restricted to your real frontend origin.
+Render's free API service may sleep while idle and cold-start on the next request. The API uses `SameSite=None; Secure` cookies for the separately hosted frontend. Keep `CLIENT_URL` restricted to the deployed frontend origin.
 
 ## Project Structure
 
